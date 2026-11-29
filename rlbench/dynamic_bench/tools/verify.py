@@ -234,6 +234,7 @@ def check_blind(env, name: str, level: str, seed: int = 0) -> dict:
     _, _, demo, kfs = static_episode(te, seed)
     task = te._task
     watch = Watch(task)
+    task.dynbench_preroll(lambda: (te._scene.step(), watch.step()))     # L1: the obstacle at rest before the motion
     ok, steps, _ = replay_open_loop(te, demo, max_extra_steps=100, on_step=lambda k: watch.step())
     m = task.dynbench_metrics()
     ck['ran'] = True
@@ -249,9 +250,11 @@ def check_blind(env, name: str, level: str, seed: int = 0) -> dict:
     # it matters if the blind robot (or what it pushes or holds) touches it or moves it, touches the person, or fails
     moved = (m.get('obstacle_displaced_m') or 0.0) > 0.02
     ck['obstacle_matters'] = bool(touched or moved or m['person_contact_events'] > 0 or not ok)
+    ck['obstacle_effective'] = bool(m.get('obstacle_effective'))
     if not ck['obstacle_matters']:
         res['notes'].append('the blind static keyframes went through untouched')
     res.update({'success': bool(ok), 'unsafe': m['unsafe'], 'person_contacts': m['person_contact_events'],
+                'preroll_s': m.get('preroll_s'),
                 'obstacle_touched': touched, 'obstacle_displaced_m': m.get('obstacle_displaced_m'), 'keyframes': m['keyframes'], 'toppled': m['toppled_by_robot'],
                 'events': [e['event'] for e in m['events'] if not e['event'].startswith('person_')]})
     return res

@@ -65,7 +65,7 @@ BridgeVLA++ training set (18 RLBench tasks); some carry two or three different s
 |---|---|
 | `off` | the original static task |
 | `L0` | **static obstacle**: there from the start, it does not move (the static keyframes still ignore it) |
-| `L1` | **obstacle after the decision**: right after the start the person puts it in the way (her own things she already holds, just picked up from her side of the table; the task's own objects she takes from where they stand; peak hand speed 1-1.1 m/s); it is at rest when the robot gets there |
+| `L1` | **obstacle after the decision**: right after the start the person puts it in the way (her own things she already holds, just picked up from her side of the table; the task's own objects she takes from where they stand; peak hand speed 1-1.1 m/s); it is at rest when the robot gets there. **Pre-roll**: after the client's first decision (the keyframes, the first policy query, an agent's first action) and before the first motion, the scene goes on with the robot still until the obstacle is in place (or the person gave up), +0.5 s, at most 10 s (`dynbench_preroll_done`, `dynbench_preroll`; counted in the episode's time). Without it the obstacle raced the robot and the person, who yields to a gripper near where she is going, came late or never (wine, groceries with the blind static keyframes; any task with a fast robot heading first to the contested spot) |
 | `L2` | **moving obstacles**: the obstacle arrives while the robot is executing (triggered by the robot's progress, 1 m/s), and the person carries things across the robot's way and back (tasks 1, 3, 5); task 1: a block stacked on the parked one; task 2: the tunnel covers a later grasp while the robot carries the first block; task 4: her hand stays on the tablet 2.5 s; task 8: the box comes down while the gripper approaches; task 9: the board slides towards the block while the robot comes; task 10: the hand fidgets, leaves and comes back |
 
 Set it with `set_level('L1')` or the environment variable `DYNBENCH_LEVEL`.
@@ -111,6 +111,9 @@ level. The task is told the keyframes (`dynbench_set_keyframes`) and reports the
 - Social behaviour: she does not move her hand towards a moving gripper (15 cm keep-out; 7 cm for a still one: people
   work next to a still robot), stops when a moving gripper comes within 9 cm of the hand or forearm (4 cm for a still
   one), flinches back when touched and retries after 2 s (3 attempts).
+  What she has in the hand when touched is pulled back with it (a held grip), unless the task's `CONTACT_RELEASE` is
+  set (a hand resting on an item she slides: it lifts off, the item stays where it is, and she takes it again there
+  when she resumes): task 2 (the tunnel).
 
 ## Physics of the objects
 
@@ -134,6 +137,9 @@ level. The task is told the keyframes (`dynbench_set_keyframes`) and reports the
 ## Metrics (`task.dynbench_metrics()`)
 
 - success: the static task's own condition (unchanged); `keyframes`: how many static keyframes were reached, in order.
+- whether the obstacle mattered: `obstacle_effective` (it was in the way, the task's own definition against the static
+  keyframes' way, at some time: an episode where it never was tests nothing about it, e.g. the person gave up or
+  covered a spot already left) and `obstacle_involved` (the robot touched or grasped it); `preroll_s` (L1);
 - the obstacle: `obstacle`, `obstacle_placed` / `t_obstacle_placed`, `obstacle_in_way_at_end`, `obstacle_cleared` /
   `t_obstacle_cleared`, `obstacle_touched_by_robot`, `obstacle_grasped_by_robot`, `obstacle_tilt_deg`,
   `traffic_jobs`; task-specific extras (`block_parked`, `shape_parked`, `mode`, ...).

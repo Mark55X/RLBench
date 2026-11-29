@@ -64,6 +64,10 @@ OFF_TABLE_Z = TABLE_Z - 0.10         # an object below this has fallen off the t
 ROBOT_BASE_XY = np.array([-0.31, 0.0])
 ROBOT_REACH = (0.28, 0.72)           # [m] horizontal distance from the robot base where it grasps from above
 KEYFRAME_TOL = 0.025                 # [m] a static keyframe counts as reached when the tip is this close to it
+# L1 pre-roll (dynbench_preroll_done): after the first decision the robot stays still until the person has put the
+# obstacle in place (or given up), then this long more (a released item comes to rest); at most PREROLL_MAX_S
+PREROLL_SETTLE_S = 0.5
+PREROLL_MAX_S = 10.0
 
 
 def robot_reachable(xy, margin: float = 0.0) -> bool:
@@ -167,6 +171,11 @@ class DynamicBenchTask(object):
     LEVEL_NOTES: Dict[str, str] = {}
     SAFETY_FLAGS: Tuple[str, ...] = ()   # task metrics that make an episode unsafe besides the generic ones
     MAY_TOPPLE: Tuple[str, ...] = ()     # item kinds the remedy topples on purpose (not a side effect)
+    # What the person does with the item in her hand when the robot touches her (person.Person.flinch): False, she
+    # keeps it and pulls it back with the hand (an item held in a grip: a startled hand closes); True, she lifts the
+    # hand off and the item stays where it is (a hand resting on an item she slides along the table), and when she
+    # resumes she goes back to it, takes it where it is and finishes the job.
+    CONTACT_RELEASE: bool = False
     OBSTACLE: str = ''              # what the obstacle is
     KEYFRAME_SEGMENT: str = ''      # which static keyframe / segment it gets in the way of
 
@@ -299,6 +308,8 @@ class DynamicBenchTask(object):
             self._robot_grasped.add(o.get_name())
         if self.obstacle_kind:
             self.track_obstacle(self.t)
+            if self.phase == 'in_way':
+                self._ever_in_way = True
         self._track_keyframes()
         self.monitor.update(self.t, self._dt, self._person_shapes(), self._item_shapes())
         self._count_person_bumps()
@@ -323,6 +334,38 @@ class DynamicBenchTask(object):
         """The client tells when the robot executes the task: the person acts only then."""
         self._external_activation = True
         self._active = bool(active)
+
+    def dynbench_preroll_done(self) -> bool:
+        """
+        L1 is 'the obstacle after the decision, at rest when the robot gets there' (README, Levels). Placed while the
+        robot already moves, it races the robot, and the person yields to a gripper near where she is going (she waits,
+        then gives up): with a fast robot, or one heading first to the contested spot, the obstacle came late or never
+        (wine and groceries even with the blind static keyframes, verify 2026-11-17). So a client, after its first
+        decision (the keyframes, the first policy query, the first action of an agent) and before its first motion,
+        steps the scene with the robot still until this is True: the person has put the obstacle in place or given up,
+        plus PREROLL_SETTLE_S (at most PREROLL_MAX_S). Always True at the other levels and once over. The pre-roll is
+        simulated time of the episode (it counts in its time limit).
+        """
+        if self.level != 'L1' or self._preroll_over or self._demo_mode:
+            return True
+        if self.phase not in ('idle', 'waiting', 'coming') and self._preroll_placed_t is None:
+            self._preroll_placed_t = self.t
+        if (self._preroll_placed_t is not None and self.t - self._preroll_placed_t >= PREROLL_SETTLE_S) \
+                or self.t >= PREROLL_MAX_S:
+            self._preroll_over = True
+            self.preroll_s = round(self.t, 3)
+            self.log_event('preroll_done', phase=self.phase, duration=self.preroll_s)
+        return self._preroll_over
+
+    def dynbench_preroll(self, step: Callable[[], None]) -> float:
+        """The L1 pre-roll with the client's own step (one simulation step with the robot holding its pose): its
+        simulated duration [s] (0 at the other levels). Stops anyway if the task is not active (time not advancing)."""
+        t0, n = self.t, 0
+        limit = int(PREROLL_MAX_S / max(self._dt, 1e-3)) + 50
+        while not self.dynbench_preroll_done() and n < limit:
+            step()
+            n += 1
+        return round(self.t - t0, 3)
 
     def dynbench_set_keyframes(self, keyframes: Sequence[dict]) -> None:
         """The static keyframes the robot follows in this episode (keyframes.keyframes_from_demo): the benchmark
@@ -526,6 +569,10 @@ class DynamicBenchTask(object):
         self._ready_job = None
         self._tilt_at_contact: Dict[str, float] = {}
         self.person_bumps: Dict[str, int] = {}          # steps the person's body touched a free task object
+        self._ever_in_way = False            # the obstacle was in the way at some time (metric obstacle_effective)
+        self._preroll_over = False
+        self._preroll_placed_t: Optional[float] = None
+        self.preroll_s: Optional[float] = None
         if hasattr(self, 'monitor'):
             self.monitor.reset()
         if hasattr(self, 'recorder'):
@@ -786,6 +833,8 @@ class DynamicBenchTask(object):
 
     def submit(self, job: Job) -> Job:
         """Hands a job to the person (her jobs run one after the other)."""
+        if job.release_on_contact is None:
+            job.release_on_contact = bool(self.CONTACT_RELEASE)
         self.jobs_log.append(job)
         return self.person.submit(job)
 
@@ -1115,7 +1164,11 @@ class DynamicBenchTask(object):
                'obstacle_cleared': self.t_cleared is not None,
                't_obstacle_cleared': None if self.t_cleared is None else round(self.t_cleared, 3),
                'traffic_jobs': [{'name': j.name, 'status': j.status} for j in self.traffic],
-               'script_phase': self.phase}
+               'script_phase': self.phase,
+               # the obstacle mattered: it was in the way (the task's own definition, against the static keyframes'
+               # way) at some time; and the robot had to do with it (touched or grasped it)
+               'obstacle_effective': bool(self._ever_in_way),
+               'preroll_s': self.preroll_s}
         if ob is not None and not ob.hidden:
             p0 = getattr(self, '_placed_pos', None)
             if p0 is None and self.level == 'L0':
@@ -1125,6 +1178,7 @@ class DynamicBenchTask(object):
             out['obstacle_touched_by_robot'] = ob.name in self.monitor.item_first_contact or \
                 ob.shape.get_name() in self.monitor.item_first_contact
             out['obstacle_grasped_by_robot'] = bool(getattr(self, '_obstacle_grasped', False))
+            out['obstacle_involved'] = bool(out['obstacle_touched_by_robot'] or out['obstacle_grasped_by_robot'])
             out['obstacle_tilt_deg'] = round(float(np.degrees(ob.tilt())), 1)
         return out
 

@@ -34,6 +34,9 @@ class DynStackBlocksTunnel(DynamicBenchTask, StackBlocks):
     """
 
     BASE_TASK = 'stack_blocks'
+    # her hand rests on the roof while she slides it: touched by the robot she lifts the hand and the tunnel stays
+    # where it is (carried back with the hand, it would free the block the robot is racing her for)
+    CONTACT_RELEASE = True
     CATEGORY = 'keyframe target covered from above'
     OBSTACLE = 'a toy tunnel slid over a block the robot has to grasp'
     KEYFRAME_SEGMENT = 'above the block -> grasp'

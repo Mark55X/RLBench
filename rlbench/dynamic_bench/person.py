@@ -20,7 +20,9 @@ after a timeout, and the task script is told (job.status). At rest the hands are
 
 Safety. If the robot touches the person, the person flinches: pulls the hand back to the lap and resumes the job
 after a pause (up to MAX_ATTEMPTS times), from the first step after its last grab / release (what was done stays
-done). Before moving the palm to a point the robot's gripper is near, the person waits for the robot to leave.
+done). What is in the hand is pulled back with it, unless the task says otherwise (CONTACT_RELEASE: a hand resting on
+an item it slides lifts off, the item stays, and the resumed job takes it again where it lies). Before moving the
+palm to a point the robot's gripper is near, the person waits for the robot to leave.
 """
 
 import json
@@ -262,6 +264,9 @@ class Job:
         # after a contact with the robot: 'resume' the job (things to bring), or 'withdraw' (a hand resting
         # somewhere: touched by the robot, she keeps it away, and drops the hand jobs still queued)
         self.after_contact = 'resume'
+        # after a contact with the robot, the item in the hand: None (the task's CONTACT_RELEASE), False kept in the
+        # hand, True let go where it is (taken again where it is when the job resumes)
+        self.release_on_contact: Optional[bool] = None
 
 
 # -------------------------------------------------------------------------------------------------------------------
@@ -901,6 +906,7 @@ class Person:
         job = self.job
         self.task.log_event('person_flinches', job=job.name if job else None)
         self.contacts += 1
+        release = bool(job is not None and job.release_on_contact and self.held is not None)
         if job is not None and job.name != 'rest' and job.after_contact == 'withdraw':
             for j in [job] + [q for q in self.queue if q.after_contact == 'withdraw']:
                 j.status, j.reason = 'withdrawn', 'robot contact'
@@ -917,8 +923,22 @@ class Person:
                 # resume after the last irreversible step
                 last = max([i for i in range(job.k) if job.steps[i].irreversible], default=-1)
                 job.k = last + 1
+                if release:
+                    # the item is let go below: resume from the approach to its grab (the moves before the last
+                    # Grab, evaluated when they start: the item is taken again where it lies)
+                    g = max([i for i in range(job.k) if isinstance(job.steps[i], Grab)], default=None)
+                    if g is not None:
+                        while g > 0 and isinstance(job.steps[g - 1], Move):
+                            g -= 1
+                        job.k = g
                 self.queue.insert(0, job)
-        # back towards the body (what is in the hand stays in the hand: an abandoned job puts it back afterwards)
+        if release:
+            # the hand comes off and the item stays where it is (a free body once the hand is clear of it), also when
+            # she gives up: nothing to put back
+            self.task.log_event('person_releases_on_contact', object=self.held.name)
+            self.let_go()
+        # back towards the body (what is still in the hand stays in the hand: an abandoned job puts it back
+        # afterwards)
         steps = [Move(self._retreat_point(), speed=0.9, direct=True, wait_for_robot=False)]
         if (job is None or job.name == 'rest') and self.held is not None:
             self.queue.insert(0, self.put_back_job(self.held))

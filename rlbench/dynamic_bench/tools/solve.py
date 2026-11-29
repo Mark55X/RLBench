@@ -624,6 +624,7 @@ def run(name: str, level: str, seed: int, out: str, max_steps: int = 6000) -> di
             f'{k + 1} {np.round(kf["position"], 3).tolist()} {"open" if kf["gripper_open"] > 0.5 else "closed"}'
             for k, kf in enumerate(kfs)))
         error = None
+        task.dynbench_preroll(te._scene.step)      # L1: the obstacle at rest before the first motion
         try:
             SOLVERS[name](rb, task, kfs, np.random.default_rng(seed))
         except Timeout as e:

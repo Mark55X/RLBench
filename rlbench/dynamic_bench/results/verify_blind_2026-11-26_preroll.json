@@ -1,0 +1,690 @@
+[
+ {
+  "task": "dyn_stack_blocks_goal_taken",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": true,
+  "person_contacts": 0,
+  "preroll_s": 4.25,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.061,
+  "keyframes": {
+   "n": 11,
+   "reached": 11
+  },
+  "toppled": [
+   "stack_blocks_distractor0"
+  ],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_stack_blocks_goal_taken",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.001,
+  "keyframes": {
+   "n": 11,
+   "reached": 11
+  },
+  "toppled": [],
+  "events": [
+   "traffic_crossing",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_coming",
+   "keyframe_reached",
+   "obstacle_placed",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_stack_blocks_tunnel",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": 4.6,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.103,
+  "keyframes": {
+   "n": 11,
+   "reached": 11
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_stack_blocks_tunnel",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.102,
+  "keyframes": {
+   "n": 11,
+   "reached": 11
+  },
+  "toppled": [],
+  "events": [
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_coming",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_placed",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_close_jar_item_in_path",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": true,
+  "person_contacts": 0,
+  "preroll_s": 3.1,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.063,
+  "keyframes": {
+   "n": 6,
+   "reached": 6
+  },
+  "toppled": [
+   "dynbench_kitchen_sugar"
+  ],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_close_jar_item_in_path",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": true,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.061,
+  "keyframes": {
+   "n": 6,
+   "reached": 6
+  },
+  "toppled": [
+   "dynbench_kitchen_sugar"
+  ],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "keyframe_reached",
+   "keyframe_reached",
+   "traffic_crossing",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_shape_sorter_tablet_on_hole",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": 2.65,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.009,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "shape_parked"
+  ]
+ },
+ {
+  "task": "dyn_shape_sorter_tablet_on_hole",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": false,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [
+   "explosion: ['cylinder: 2.53 m/s', 'cylinder: z 0.022']"
+  ],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.012,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_placed",
+   "keyframe_reached",
+   "keyframe_reached",
+   "shape_parked"
+  ]
+ },
+ {
+  "task": "dyn_place_wine_bottle_in_path",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": true,
+  "person_contacts": 0,
+  "preroll_s": 3.85,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.066,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [
+   "dynbench_persons_wine_bottle"
+  ],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_place_wine_bottle_in_path",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": false
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": true,
+  "person_contacts": 3,
+  "preroll_s": null,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": null,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_not_placed",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_put_groceries_grasp_blocked",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": true,
+  "person_contacts": 0,
+  "preroll_s": 4.55,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.195,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [
+   "strawberry_jello"
+  ],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_put_groceries_grasp_blocked",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": false
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": 0.024,
+  "keyframes": {
+   "n": 5,
+   "reached": 4
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "keyframe_reached",
+   "obstacle_placed",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_slide_block_obstacle_in_path",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": 2.9,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": 0.071,
+  "keyframes": {
+   "n": 2,
+   "reached": 1
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_slide_block_obstacle_in_path",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": 0.022,
+  "keyframes": {
+   "n": 2,
+   "reached": 1
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "keyframe_reached",
+   "obstacle_placed"
+  ]
+ },
+ {
+  "task": "dyn_shape_sorter_box_over_shape",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": 2.95,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.064,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_shape_sorter_box_over_shape",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": false,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": true,
+  "obstacle_displaced_m": 0.064,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_slide_block_board_pinned",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": 4.5,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": 0.055,
+  "keyframes": {
+   "n": 2,
+   "reached": 1
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_slide_block_board_pinned",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": false,
+  "person_contacts": 0,
+  "preroll_s": null,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": 0.054,
+  "keyframes": {
+   "n": 2,
+   "reached": 1
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_insert_peg_hand_in_way",
+  "level": "L1 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": true,
+  "person_contacts": 1,
+  "preroll_s": 2.9,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": null,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "obstacle_coming",
+   "obstacle_placed",
+   "preroll_done",
+   "keyframe_reached",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached",
+   "keyframe_reached"
+  ]
+ },
+ {
+  "task": "dyn_insert_peg_hand_in_way",
+  "level": "L2 blind",
+  "seed": 0,
+  "checks": {
+   "ran": true,
+   "no_explosion": true,
+   "ground_truth": true,
+   "obstacle_matters": true,
+   "obstacle_effective": true
+  },
+  "notes": [],
+  "success": true,
+  "unsafe": true,
+  "person_contacts": 1,
+  "preroll_s": null,
+  "obstacle_touched": false,
+  "obstacle_displaced_m": null,
+  "keyframes": {
+   "n": 5,
+   "reached": 5
+  },
+  "toppled": [],
+  "events": [
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_coming",
+   "obstacle_placed",
+   "keyframe_reached",
+   "keyframe_reached",
+   "obstacle_cleared",
+   "keyframe_reached"
+  ]
+ }
+]

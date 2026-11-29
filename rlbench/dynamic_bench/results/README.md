@@ -120,3 +120,15 @@ static keyframes executed blind, (B) a scripted remedy along the same keyframes.
 - At L2 the person is careful: she does not put the obstacle next to a moving gripper; a robot that is quick and
   already there does not get the obstacle.
 - A robot as fast as RLBench's demos can be past the spot before a moving obstacle arrives.
+
+## L1 pre-roll (2026-11-26)
+
+`verify_blind_2026-11-26_preroll.json` (`tools/verify.py --parts blind --seeds 0 --levels L1 L2`): the static keyframes
+executed blind after the L1 pre-roll (core `dynbench_preroll_done`: after the decision, the robot still until the
+obstacle is in place). L1: the obstacle is in the way before the first motion in 10/10 tasks (`obstacle_effective`;
+before: wine never placed, groceries after the robot's first keyframe), pre-roll 2.65-4.6 s. L2 is unchanged and the
+new `obstacle_effective` check shows its degenerate episodes: wine L2 (the person never puts her bottle down: she yields
+to the moving robot, as on 2026-11-17) and, this run, groceries L2 (placed when no longer in the way). 97/100 checks
+(those two, and a tablet L2 cylinder thrown by the blind robot that passes when run again). `tests/test_motion.py` 5/5,
+`tests/test_sim.py` all passed. Known limit: at L2 of task 2 the person can bring the tunnel over one of the two
+blocks only (the other is out of her reach, seeds 0-6): an agent that takes that one first dodges it.
