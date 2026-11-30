@@ -20,6 +20,7 @@ class DynShapeSorterTabletOnHole(DynamicBenchTask, PlaceShapeInShapeSorter):
     """
 
     BASE_TASK = 'place_shape_in_shape_sorter'
+    STAND_UPRIGHT = ('cylinder',)   # RLBench lays it on its side: it rolls away, to a different place every run
     CATEGORY = 'keyframe target covered (drag)'
     OBSTACLE = 'the person\'s tablet, lying flat on the sorter over the target hole'
     KEYFRAME_SEGMENT = 'above the hole -> release'

@@ -21,6 +21,7 @@ class DynShapeSorterBoxOverShape(DynamicBenchTask, PlaceShapeInShapeSorter):
     """
 
     BASE_TASK = 'place_shape_in_shape_sorter'
+    STAND_UPRIGHT = ('cylinder',)   # RLBench lays it on its side: it rolls away, to a different place every run
     CATEGORY = 'keyframe target covered (topple)'
     OBSTACLE = 'the toy box of the game, upside down over the shape to grasp'
     KEYFRAME_SEGMENT = 'above the shape -> grasp'

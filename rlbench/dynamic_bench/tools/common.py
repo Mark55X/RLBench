@@ -25,14 +25,43 @@ def make_env(headless: bool = True) -> Environment:
 class SnapshotCamera:
     """A free camera for pictures of the scene (not one of RLBench's observation cameras)."""
 
+    # Headless CoppeliaSim can leave a vision sensor rendering black for good (seen after DynamicDrema's scan removed
+    # its own sensors: the first sensor created next stayed black for the whole episode, 2026-11-29), while a fresh one
+    # at the same pose renders fine from its second frame (the same recovery as DynamicDrema's scan,
+    # client/coppelia.py SCAN_MAX_RECREATIONS). A lit scene never gives an all-black frame.
+    MAX_RECREATIONS = 3
+
     def __init__(self, eye: Sequence[float] = (1.35, -0.85, 1.55), look_at: Sequence[float] = (0.25, 0.0, 0.85),
-                 resolution: Tuple[int, int] = (480, 360), fov_deg: float = 50.0):
-        from pyrep.objects.vision_sensor import VisionSensor
-        from pyrep.const import RenderMode
-        self.sensor = VisionSensor.create(list(resolution), view_angle=fov_deg, near_clipping_plane=0.05,
-                                          far_clipping_plane=6.0, render_mode=RenderMode.OPENGL3,
-                                          explicit_handling=True)
+                 resolution: Tuple[int, int] = (480, 360), fov_deg: float = 50.0, near: float = 0.05,
+                 far: float = 6.0, ortho_size: Optional[float] = None):
+        """near / far: clipping planes [m] (a camera far above the table clips the ceiling with its near plane).
+        ortho_size: an orthographic camera instead, this many metres across the wider side of the picture (no
+        parallax: a point shows at the same place whatever its distance from the camera)."""
+        self._spec = (list(resolution), float(fov_deg), float(near), float(far),
+                      None if ortho_size is None else float(ortho_size))
+        self.recreations = 0
+        self.sensor = self._create()
         self.look(eye, look_at)
+
+    def _create(self):
+        from pyrep.objects.vision_sensor import VisionSensor
+        from pyrep.const import PerspectiveMode, RenderMode
+        resolution, fov_deg, near, far, ortho_size = self._spec
+        sensor = VisionSensor.create(resolution, view_angle=fov_deg, near_clipping_plane=near, far_clipping_plane=far,
+                                     render_mode=RenderMode.OPENGL3, explicit_handling=True)
+        if ortho_size is not None:
+            sensor.set_perspective_mode(PerspectiveMode.ORTHOGRAPHIC)
+            sensor.set_orthographic_size(ortho_size)
+        return sensor
+
+    @property
+    def resolution(self) -> Tuple[int, int]:
+        return tuple(self._spec[0])
+
+    @property
+    def ortho_size(self) -> Optional[float]:
+        """Metres across the wider side of an orthographic camera, None for a perspective one."""
+        return self._spec[4]
 
     def look(self, eye: Sequence[float], look_at: Sequence[float]) -> None:
         eye, look_at = np.asarray(eye, float), np.asarray(look_at, float)
@@ -48,6 +77,18 @@ class SnapshotCamera:
     def capture(self) -> np.ndarray:
         self.sensor.handle_explicitly()
         rgb = self.sensor.capture_rgb()
+        for _ in range(self.MAX_RECREATIONS):
+            if rgb.mean() * 255.0 >= 1.0:
+                break
+            m = self.sensor.get_matrix()
+            self.sensor.remove()
+            self.sensor = self._create()
+            self.sensor.set_matrix(m)
+            self.recreations += 1
+            self.sensor.handle_explicitly()
+            self.sensor.capture_rgb()                     # the first frame of a fresh sensor may be black too
+            self.sensor.handle_explicitly()
+            rgb = self.sensor.capture_rgb()
         return (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
 
     def remove(self) -> None:

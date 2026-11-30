@@ -121,8 +121,12 @@ level. The task is told the keyframes (`dynbench_set_keyframes`) and reports the
 - Cans and boxes collide as a shape fitted to their mesh (a 24-sided prism, a pure box): RLBench's convex meshes have
   a rounded base on which a standing can rocks by itself in Bullet. Mug, bottles and cup keep RLBench's convex shapes.
 - A solid floor under the table (RLBench's floor is not respondable).
-- The cylinder of `place_shape_in_shape_sorter` rolls away by itself in the ORIGINAL static task (4 of 8 seeds): the
-  verification does not count it.
+- The cylinder of `place_shape_in_shape_sorter` lies on its side in RLBench's scene and rolls away by itself (4 of 8
+  seeds), to a different place in every run (CoppeliaSim is not bit-repeatable: with the same seed it ended next to
+  the toy box or 50 cm away, and VCP judged the toppling of the box differently). Since 2026-11-30 the two shape
+  sorter tasks stand it upright on its flat base where RLBench put it (`STAND_UPRIGHT`, after RLBench's placement,
+  before the scene settles): it stays put (0 mm in 5 s), within 3 mm across resets; the other shapes keep their
+  layout.
 
 ## Oracle and ground truth
 

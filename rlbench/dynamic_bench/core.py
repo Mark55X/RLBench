@@ -178,6 +178,10 @@ class DynamicBenchTask(object):
     CONTACT_RELEASE: bool = False
     OBSTACLE: str = ''              # what the obstacle is
     KEYFRAME_SEGMENT: str = ''      # which static keyframe / segment it gets in the way of
+    # Objects of the static task the benchmark stands upright on their flat base (local z vertical, resting on the
+    # table where RLBench put them): place_shape_in_shape_sorter's cylinder lies on its side in RLBench's scene and
+    # rolls away, to a different place in every run (CoppeliaSim is not bit-repeatable)
+    STAND_UPRIGHT: Tuple[str, ...] = ()
 
     # ----------------------------------------------------------------------------------------------------------------
     # To implement in the benchmark tasks
@@ -267,9 +271,25 @@ class DynamicBenchTask(object):
         self._clear_scene()                            # out of the way of RLBench's random placement
         return super().init_episode(index)
 
+    def _stand_upright(self) -> None:
+        """STAND_UPRIGHT: each on its flat base (local z vertical), at its x, y, its lowest point 0.5 mm above the
+        table top, at rest."""
+        for name in self.STAND_UPRIGHT:
+            try:
+                shape = Shape(name)
+            except Exception:
+                continue
+            x, y, _ = shape.get_position()
+            shape.set_orientation([0.0, 0.0, 0.0])
+            z_low = shape.get_bounding_box()[4]                   # (local frame = world axes now)
+            shape.set_position([x, y, TABLE_Z - z_low + 0.0005])
+            shape.reset_dynamic_object()
+
     def validate(self) -> None:
         super().validate()
-        # The layout of the episode is final here (RLBench placed the task, then validates the waypoints)
+        # The layout of the episode is final here (RLBench placed the task, then validates the waypoints); before the
+        # objects are let come to rest (Scene.init_episode)
+        self._stand_upright()
         try:
             self._place_scene()
         except BoundaryError as e:
@@ -311,7 +331,7 @@ class DynamicBenchTask(object):
             if self.phase == 'in_way':
                 self._ever_in_way = True
         self._track_keyframes()
-        self.monitor.update(self.t, self._dt, self._person_shapes(), self._item_shapes())
+        self.monitor.update(self.t, self._dt, self._person_shapes(), self._item_shapes(), self._task_scene_shapes())
         self._count_person_bumps()
         for name in self.monitor.item_first_contact:
             if name not in self._tilt_at_contact:
@@ -508,7 +528,7 @@ class DynamicBenchTask(object):
         m = {'task': self.name, 'base_task': self.BASE_TASK, 'category': self.CATEGORY,
              'remedies': list(self.REMEDIES), 'level': self.level, 'episode_seed': self.episode_seed,
              'layout_rejections': list(self.layout_rejections), 'active_time': round(self.t, 3),
-             'active_steps': self.active_steps, 'events': list(self.event_log)}
+             'active_steps': self.active_steps, 'dt': float(self._dt), 'events': list(self.event_log)}
         m.update(self.monitor.summary())
         m['keyframes'] = {'n': len(self.keyframes), 'reached': self.kf_next if self.keyframes else 0}
         m.update(self._side_effects())
@@ -732,6 +752,13 @@ class DynamicBenchTask(object):
             if s.is_respondable():
                 out[s.get_name()] = s.get_handle()
         return out
+
+    def _task_scene_shapes(self) -> Dict[str, int]:
+        """The base task's own respondable shapes that are neither items nor task objects the person handles (the
+        shape sorter, the shapes): the robot's contacts with them are counted too (CollisionMonitor.scene_*)."""
+        counted = set(self._item_shapes().values())
+        return {s.get_name(): s.get_handle() for s in self.get_base().get_objects_in_tree(object_type=ObjectType.SHAPE)
+                if s.is_respondable() and s.get_handle() not in counted}
 
     def _item_shapes(self) -> Dict[str, int]:
         """The benchmark's items and the task objects the person handles (contacts with them are counted)."""

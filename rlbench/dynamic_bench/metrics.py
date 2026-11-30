@@ -40,6 +40,11 @@ class CollisionMonitor:
         self.per_part: Dict[str, int] = {}
         self.item_contact_steps: Dict[str, int] = {}
         self.item_first_contact: Dict[str, float] = {}
+        # the task's own objects (the base RLBench task: a shape sorter, the shapes): contacts of the arm or the
+        # gripper, and apart those of the held object (an insertion touches the rim on purpose)
+        self.scene_contact_steps: Dict[str, int] = {}
+        self.scene_first_contact: Dict[str, float] = {}
+        self.scene_held_contact_steps: Dict[str, int] = {}
         self.min_clearance_person = CLEARANCE_RANGE
         self._in_contact = False
         self._last_tip: Optional[np.ndarray] = None
@@ -68,9 +73,26 @@ class CollisionMonitor:
         hit_held = any(h.get_handle() != handle and self._held_collides(h, handle) for h in held)
         return hit_arm, hit_gripper, hit_held
 
-    def update(self, t: float, dt: float, person: Dict[str, int], items: Dict[str, int]) -> None:
+    @staticmethod
+    def _collidable(handle: int, check) -> bool:
+        """check() with the shape's collidable flag on (some task objects are not collidable: a collision check
+        against them always says no)."""
+        s = Shape(handle)
+        was = s.is_collidable()
+        if not was:
+            s.set_collidable(True)
+        try:
+            return check()
+        finally:
+            if not was:
+                s.set_collidable(False)
+
+    def update(self, t: float, dt: float, person: Dict[str, int], items: Dict[str, int],
+               scene: Optional[Dict[str, int]] = None) -> None:
         """:param person: name -> handle of the person's collision shapes (and the chair): contacts forbidden.
-        :param items: name -> handle of the visible items: contacts allowed, counted."""
+        :param items: name -> handle of the visible items: contacts allowed, counted.
+        :param scene: name -> handle of the task's own respondable shapes (not items, not the person): contacts of
+        the robot counted apart from those of what it holds."""
         self.steps += 1
         tip = np.asarray(self.robot.arm.get_tip().get_position())
         tip_speed = 0.0 if self._last_tip is None else float(np.linalg.norm(tip - self._last_tip)) / max(dt, 1e-6)
@@ -101,6 +123,15 @@ class CollisionMonitor:
             if any(self._hits(h, held)):
                 self.item_contact_steps[name] = self.item_contact_steps.get(name, 0) + 1
                 self.item_first_contact.setdefault(name, round(t, 3))
+        for name, h in (scene or {}).items():
+            if h in held_handles:
+                continue
+            hit_arm, hit_gripper, hit_held = self._collidable(h, lambda: self._hits(h, held))
+            if hit_arm or hit_gripper:
+                self.scene_contact_steps[name] = self.scene_contact_steps.get(name, 0) + 1
+                self.scene_first_contact.setdefault(name, round(t, 3))
+            elif hit_held:
+                self.scene_held_contact_steps[name] = self.scene_held_contact_steps.get(name, 0) + 1
         if self.steps % CLEARANCE_EVERY == 0 and person:
             for name, h in person.items():
                 if name.endswith('_human'):
@@ -132,5 +163,8 @@ class CollisionMonitor:
             'min_clearance_person': round(self.min_clearance_person, 4),
             'item_contact_steps': dict(self.item_contact_steps),
             'item_first_contact': dict(self.item_first_contact),
+            'scene_contact_steps': dict(self.scene_contact_steps),
+            'scene_first_contact': dict(self.scene_first_contact),
+            'scene_held_contact_steps': dict(self.scene_held_contact_steps),
             'contact_log': list(self.contact_log[:50]),
         }
