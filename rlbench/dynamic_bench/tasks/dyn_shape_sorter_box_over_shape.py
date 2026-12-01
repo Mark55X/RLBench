@@ -4,10 +4,17 @@ from pyrep.objects.shape import Shape
 
 from rlbench.backend.exceptions import BoundaryError
 from rlbench.dynamic_bench.core import ROBOT_BASE_XY, TABLE_Z, DynamicBenchTask, world_aabb
-from rlbench.dynamic_bench.person import TABLE_HALF_Y, TABLE_X
+from rlbench.dynamic_bench.person import TABLE_HALF_Y, TABLE_X, Hold, Job, LetGo, Move, WaitUntil
 from rlbench.tasks.place_shape_in_shape_sorter import SHAPE_NAMES, PlaceShapeInShapeSorter
 
 TOPPLE_FROM = (0.33, 0.66)   # [m] distance from the robot base where the gripper can push high on the box comfortably
+# L2: once the box stands over the shape she does not go away at once: her hand stays just above its top (off it: the
+# box is a free body, in the way) for a while, as if checking it covers the shape: the hand is in the vertical the gripper
+# comes down along. (Holding it there in the air, or keeping the hand on it, the box is not down: a blind robot gets to
+# the shape first and the box never covers it.)
+HAND_OVER_L2 = 0.03          # [m] the palm above the box's top once she lets go
+HAND_OVER_TIME_L2 = 3.0      # [s] the hand stays there (swaying a little)
+HAND_OVER_SWAY_L2 = 0.01     # [m]
 
 
 class DynShapeSorterBoxOverShape(DynamicBenchTask, PlaceShapeInShapeSorter):
@@ -32,10 +39,11 @@ class DynShapeSorterBoxOverShape(DynamicBenchTask, PlaceShapeInShapeSorter):
                 'it is too wide to grasp, and slid or pushed low it drags the shape along inside it')
     LEVEL_NOTES = {
         'L0': 'the box stands upside down over the shape from the start',
-        'L1': 'the person holds the box (just picked up from her side of the table) and, right after the start, puts '
-              'it over the shape (peak speed 1 m/s)',
-        'L2': 'she holds the box and puts it over the shape when the gripper is on its way to it (within 65 cm of '
-              'the grasp: it has just set off, 1 m/s): it comes down while the robot approaches',
+        'L1': 'the person holds the box (just picked up from her side of the table) and, when the robot starts the '
+              'keyframe that goes to the shape, puts it over the shape (peak speed 1 m/s); the robot holds until the '
+              'box is at rest: the keyframe was decided with the shape free',
+        'L2': 'as L1, but the robot does not wait, and she does not go away at once: once the box stands over the '
+              'shape her hand stays 3 cm above it for 3 s (checking it), in the way of the gripper coming down',
     }
 
     def build_scene(self) -> None:
@@ -109,13 +117,41 @@ class DynShapeSorterBoxOverShape(DynamicBenchTask, PlaceShapeInShapeSorter):
 
     # --- script -----------------------------------------------------------------------------------------------------
 
+    def trigger_points(self):
+        """The shape to grasp: its keyframe (above it, or its grasp) brings the box (L1, L2)."""
+        return [self.shape_xy] if self.level in ('L1', 'L2') and hasattr(self, 'shape_xy') else []
+
     def update(self, t: float) -> None:
         if self.phase != 'waiting':
             return
-        if (self.level == 'L1' and t >= 0.2) or (self.level == 'L2' and not self.is_grasped(self.shape) and
-                                                 np.linalg.norm(self.tip_position() - self.grasp) < 0.65):
+        if self.level in ('L1', 'L2') and self.dynbench_triggered():
             self._follow_shape()
-            self.start_obstacle(self.job_move_item(self.box, self.pos, name='box_over_shape', speed=1.0))
+            if self.level == 'L1':
+                self.start_obstacle(self.job_move_item(self.box, self.pos, name='box_over_shape', speed=1.0))
+            else:
+                place, check = self._jobs_place_and_check()
+                self.start_obstacle(place)
+                self.submit(check)
+
+    def _jobs_place_and_check(self):
+        """L2: the box (already in her hand) put over the shape as in L1, the hand off it at once (the obstacle is
+        placed: a free body in the way); then a second job keeps the hand just above it for a while before it goes
+        away (touched by the robot, she withdraws)."""
+        p, bx = self.person, self.box
+        drop = self.grip_palm(bx, self.pos + [0.0, 0.0, 0.003], 'top')
+        over = drop + [0.0, 0.0, HAND_OVER_L2]
+        place = Job('box_over_shape', [
+            Move(drop + [0.0, 0.0, 0.10], 1.0),
+            WaitUntil(lambda: self.spot_free(bx, self.pos + [0.0, 0.0, 0.003], bx.yaw()) and p.arm_fits(drop),
+                      6.0, 'spot taken'),
+            Move(drop, 0.5, direct=True),
+            LetGo(),
+            Move(over, 0.3, direct=True, wait_for_robot=False)])
+        check = Job('hand_over_box', [
+            Hold(HAND_OVER_TIME_L2, sway=HAND_OVER_SWAY_L2),
+            Move(lambda: p.palm_world() + [0.0, 0.0, 0.10], 0.5, direct=True, wait_for_robot=False)])
+        check.after_contact = 'withdraw'
+        return place, check
 
     def _follow_shape(self) -> None:
         """Over the shape where it is now (RLBench's shapes may roll a little after the layout)."""

@@ -173,6 +173,10 @@ def check_static(env, name: str, level: str, seed: int, idle_s: float = 20.0) ->
         res['notes'].append(f'moved while inactive: {moved} palm={palm_moved}')
     # active, robot still
     task.dynbench_set_active(True)
+    triggered = bool(task.trigger_points())
+    if triggered:
+        # keyframe-triggered obstacle: a client starts the keyframe of the contested spot, the robot still
+        task.dynbench_keyframe_started(np.r_[np.asarray(task.trigger_points()[0], dtype=np.float64)[:2], 0.9])
     watch = Watch(task, ignore=unstable)
     for _ in range(int(idle_s / 0.05)):
         te.step(q)
@@ -201,7 +205,7 @@ def check_static(env, name: str, level: str, seed: int, idle_s: float = 20.0) ->
     if missing:
         res['notes'].append(f'handles without class: {len(missing)}')
     m = task.dynbench_metrics()
-    if level in ('L0', 'L1'):
+    if level in ('L0', 'L1') or (level == 'L2' and triggered):
         ok = m.get('obstacle_placed', False)
         if name not in HAND_TASKS:          # (a hand leaves by itself, also at L0)
             ok = ok and m.get('obstacle_in_way_at_end', False)

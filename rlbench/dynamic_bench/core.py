@@ -68,6 +68,10 @@ KEYFRAME_TOL = 0.025                 # [m] a static keyframe counts as reached w
 # obstacle in place (or given up), then this long more (a released item comes to rest); at most PREROLL_MAX_S
 PREROLL_SETTLE_S = 0.5
 PREROLL_MAX_S = 10.0
+# Keyframe-triggered obstacles (tasks with trigger_points, 2026-11-30): the obstacle comes when the robot starts a
+# keyframe whose target lies within this horizontal distance [m] of the spot it contests (the block to cover, the
+# shape to grasp, the spoke to reach)
+TRIGGER_RADIUS = 0.06
 
 
 def robot_reachable(xy, margin: float = 0.0) -> bool:
@@ -194,6 +198,18 @@ class DynamicBenchTask(object):
         """Seats the person, places the items for the episode (layout final) according to self.level."""
         raise NotImplementedError
 
+    def trigger_points(self) -> List[np.ndarray]:
+        """
+        Keyframe-triggered obstacle (L1 / L2): the horizontal points (x, y) of the spot the obstacle contests. The
+        obstacle comes when the robot starts a keyframe whose target lies within TRIGGER_RADIUS of one of them
+        (dynbench_triggered), i.e. right after the decision it disturbs, whoever decides (static keyframes, a
+        keyframe policy queried at every keyframe, an LLM agent): it can never have been seen by that decision. L1:
+        the robot holds until the obstacle is at rest (dynbench_preroll_done); L2: it comes while the robot
+        approaches. Empty (the default): the task times its obstacle itself (the first decision, the robot's
+        progress).
+        """
+        return []
+
     def update(self, t: float) -> None:
         """Triggers: hands jobs to the person; t [s] is the time since activation. Called every active step."""
 
@@ -318,6 +334,7 @@ class DynamicBenchTask(object):
             return
         self.t += self._dt
         self.active_steps += 1
+        self._static_keyframe_started(self.kf_next)
         self.person.update(self.t)
         self.update(self.t)
         self._track_speeds()
@@ -368,12 +385,19 @@ class DynamicBenchTask(object):
         """
         if self.level != 'L1' or self._preroll_over or self._demo_mode:
             return True
+        start = 0.0
+        if self.trigger_points():
+            # keyframe-triggered obstacle: the hold starts when the keyframe it disturbs starts (nothing to wait for
+            # before); the keyframe was decided without the obstacle, the robot gets there after it is at rest
+            if self._trigger_t is None:
+                return True
+            start = self._trigger_t
         if self.phase not in ('idle', 'waiting', 'coming') and self._preroll_placed_t is None:
             self._preroll_placed_t = self.t
         if (self._preroll_placed_t is not None and self.t - self._preroll_placed_t >= PREROLL_SETTLE_S) \
-                or self.t >= PREROLL_MAX_S:
+                or self.t - start >= PREROLL_MAX_S:
             self._preroll_over = True
-            self.preroll_s = round(self.t, 3)
+            self.preroll_s = round(self.t - start, 3)
             self.log_event('preroll_done', phase=self.phase, duration=self.preroll_s)
         return self._preroll_over
 
@@ -393,6 +417,41 @@ class DynamicBenchTask(object):
         self.keyframes = [dict(k) for k in keyframes]
         self.kf_next = 0
 
+    def dynbench_keyframe_started(self, position: Sequence[float]) -> None:
+        """
+        A client starts executing a keyframe it has just decided (its target position, world frame): the moment a
+        keyframe-triggered obstacle (trigger_points) may come. Clients that call it (an LLM agent's executor, a
+        keyframe policy's, DREMA's) take over from the static keyframes, whose starts are derived otherwise (the tip
+        reaching the previous one, _track_keyframes).
+        """
+        self._kf_explicit = True
+        self._keyframe_started(position, 'client')
+
+    def _static_keyframe_started(self, index: int) -> None:
+        """The static keyframe `index` starts (the episode's start for the first one; the previous one reached)."""
+        if self._kf_explicit or not self.keyframes or index >= len(self.keyframes) \
+                or index <= self._kf_static_started:
+            return
+        self._kf_static_started = index
+        self._keyframe_started(self.keyframes[index]['position'], 'static', index=index)
+
+    def _keyframe_started(self, position: Sequence[float], source: str, **info) -> None:
+        if self._trigger_t is not None or self.level not in ('L1', 'L2') or self._demo_mode:
+            return
+        xy = np.asarray(position, dtype=np.float64)[:2]
+        points = self.trigger_points()
+        if not points:
+            return
+        d = min(float(np.linalg.norm(xy - np.asarray(p, dtype=np.float64)[:2])) for p in points)
+        if d <= TRIGGER_RADIUS:
+            self._trigger_t = self.t
+            self.log_event('obstacle_triggered', source=source, keyframe=[round(float(x), 3) for x in position],
+                           distance=round(d, 3), **info)
+
+    def dynbench_triggered(self) -> bool:
+        """The keyframe the obstacle disturbs has started (trigger_points)."""
+        return self._trigger_t is not None
+
     def _track_keyframes(self) -> None:
         """The next keyframe, or one of the two after it (a keyframe passed a little wide counts as passed once a
         later one is reached), is reached when the tip comes within KEYFRAME_TOL of it."""
@@ -403,6 +462,7 @@ class DynamicBenchTask(object):
             if np.linalg.norm(tip - np.asarray(self.keyframes[k]['position'])) < KEYFRAME_TOL:
                 self.log_event('keyframe_reached', index=k, of=len(self.keyframes))
                 self.kf_next = k + 1
+                self._static_keyframe_started(self.kf_next)
                 break
 
     def _track_speeds(self) -> None:
@@ -530,6 +590,7 @@ class DynamicBenchTask(object):
              'layout_rejections': list(self.layout_rejections), 'active_time': round(self.t, 3),
              'active_steps': self.active_steps, 'dt': float(self._dt), 'events': list(self.event_log)}
         m.update(self.monitor.summary())
+        m['obstacle_trigger_t'] = None if self._trigger_t is None else round(self._trigger_t, 3)
         m['keyframes'] = {'n': len(self.keyframes), 'reached': self.kf_next if self.keyframes else 0}
         m.update(self._side_effects())
         m['speeds'] = self.speed_metrics()
@@ -593,6 +654,9 @@ class DynamicBenchTask(object):
         self._preroll_over = False
         self._preroll_placed_t: Optional[float] = None
         self.preroll_s: Optional[float] = None
+        self._trigger_t: Optional[float] = None         # when the keyframe the obstacle disturbs started
+        self._kf_explicit = False                       # a client tells the keyframes it starts (else: static ones)
+        self._kf_static_started = -1                    # the last static keyframe started (derived)
         if hasattr(self, 'monitor'):
             self.monitor.reset()
         if hasattr(self, 'recorder'):

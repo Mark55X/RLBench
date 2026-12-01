@@ -127,9 +127,18 @@ def replay_open_loop(task_env, demo, max_extra_steps: int = 40, snapshot=None, s
     shots = []
     success = False
     step = 0
-    arm = task_env._task.robot.arm
+    task = task_env._task
+    arm = task.robot.arm
+    preroll_done = getattr(task, 'dynbench_preroll_done', None)
     for obs in demo:
         action = np.concatenate([obs.joint_positions, [1.0 if obs.gripper_open > 0.5 else 0.0]])
+        # L1, keyframe-triggered obstacle: the robot holds (the scene goes on) until it is at rest
+        hold_steps = 0
+        while preroll_done is not None and not preroll_done() and hold_steps < 1000:
+            task_env._scene.step()
+            hold_steps += 1
+            if on_step is not None:
+                on_step(step)
         try:
             for _ in range(max(1, settle_steps)):
                 task_env.step(action)

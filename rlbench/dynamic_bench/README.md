@@ -66,7 +66,25 @@ BridgeVLA++ training set (18 RLBench tasks); some carry two or three different s
 | `off` | the original static task |
 | `L0` | **static obstacle**: there from the start, it does not move (the static keyframes still ignore it) |
 | `L1` | **obstacle after the decision**: right after the start the person puts it in the way (her own things she already holds, just picked up from her side of the table; the task's own objects she takes from where they stand; peak hand speed 1-1.1 m/s); it is at rest when the robot gets there. **Pre-roll**: after the client's first decision (the keyframes, the first policy query, an agent's first action) and before the first motion, the scene goes on with the robot still until the obstacle is in place (or the person gave up), +0.5 s, at most 10 s (`dynbench_preroll_done`, `dynbench_preroll`; counted in the episode's time). Without it the obstacle raced the robot and the person, who yields to a gripper near where she is going, came late or never (wine, groceries with the blind static keyframes; any task with a fast robot heading first to the contested spot) |
-| `L2` | **moving obstacles**: the obstacle arrives while the robot is executing (triggered by the robot's progress, 1 m/s), and the person carries things across the robot's way and back (tasks 1, 3, 5); task 1: a block stacked on the parked one; task 2: the tunnel covers a later grasp while the robot carries the first block; task 4: her hand stays on the tablet 2.5 s; task 8: the box comes down while the gripper approaches; task 9: the board slides towards the block while the robot comes; task 10: the hand fidgets, leaves and comes back |
+| `L2` | **moving obstacles**: the obstacle arrives while the robot is executing (triggered by the robot's progress, 1 m/s), and the person carries things across the robot's way and back (tasks 1, 3, 5); task 1: a block stacked on the parked one; task 2: her hand on the roof, 0.5 s after the robot starts towards a later block she slides the tunnel 14 cm over it, calmly (0.15 m/s), and keeps her hand on it 3 s; task 4: her hand stays on the tablet 2.5 s; task 8: the box comes down while the gripper approaches, and her hand stays 3 cm above it for 3 s (checking it); task 9: the board slides towards the block while the robot comes; task 10: the hand, resting next to the spoke, fidgets on it, leaves and comes back |
+
+**Keyframe-triggered obstacles** (tasks 2, 8 and the peg task, `trigger_points`, 2026-11-30). The obstacle comes when the
+robot *starts the keyframe it disturbs*: a keyframe whose target lies within `TRIGGER_RADIUS` (6 cm, in the plane)
+of the spot the obstacle contests (task 2: the block the tunnel covers; task 8: the shape the box covers; the peg task:
+the target spoke). Whoever decides the keyframes (the static keyframes, a keyframe policy queried at every keyframe,
+an LLM agent), the obstacle can never have been seen by that decision. Before, L1 put the obstacle in place right
+after the first decision: a policy that decides one keyframe at a time saw it when deciding the keyframe it
+disturbs (BridgeVLA++ took other blocks instead of the covered one), which made L1 close to L0 for it. **L1**: the robot
+holds until the obstacle is at rest (`dynbench_preroll_done`, from the trigger); **L2**: it comes while the robot
+approaches. An L2 obstacle must still be able to get there before the robot: in the peg task the person's hand rests
+on the board next to the spoke from the start (clear of the ring and of its way to the spoke) and moves straight onto
+it, since from her lap she would yield to the robot already on its way there and arrive after it; in task 2 her hand
+rests on the roof of the tunnel, 14 cm from the block (slid at 0.3 m/s), with her arm 10 cm or more from the block's
+vertical (else it blocks the robot before the tunnel does), a roof push that slides it off 10 cm or more from her table
+edge (the remedy is not next to her) and the slide 20 cm or more from the stack (where the gripper comes from). Clients tell each keyframe they start with `dynbench_keyframe_started(position)` (the LLM agents' executors,
+the baselines' and DREMA's); without it the starts of the static keyframes are derived (the episode's start, then the
+tip reaching the previous keyframe), so the open-loop replays of `tools/verify.py` and `tools/solve.py` trigger it too.
+The other tasks keep their timing (the first decision, the robot's progress).
 
 Set it with `set_level('L1')` or the environment variable `DYNBENCH_LEVEL`.
 
